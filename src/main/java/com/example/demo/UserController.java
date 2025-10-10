@@ -12,64 +12,46 @@ import java.util.List;
 @RequestMapping("/users") // Ajout du mapping de base pour simplifier
 public class UserController {
 
+    // Injection du Service à la place du Repository
+    private final UserService userService;
+
     @Autowired
-    private UserRepository userRepository;
+    private UserController(UserService userService) {
+        this.userService = userService;
+    }
 
     @GetMapping
     public List<User> getAllUsers() {
-        return userRepository.findAll();
+        return userService.getAllUsers(); // Délégation au service
     }
 
-    // NOUVELLE METHODE POST (CREATE)
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED) // Retourne 201 en cas de succès
     public User createdUser(@RequestBody User user) {
-        // La magie opère : Spring désérialise le JSON dans l'objet 'user'.
-        // Le .save() de JPA insère l'objet en BD et le retourne avec son ID généré.
-        return userRepository.save(user);
+        return userService.saveUser(user); // Délégation au service
     }
 
-    // NOUVELLE METHODE PUT (UPDATE)
     @PutMapping("/{id}")
     public User updateUser(@PathVariable Long id,@RequestBody User userDetails) {
-        // 1. Récupération de l utilisateur existant (renvoie un Optional)
-        return userRepository.findById(id)
+        // La logique de vérification et de mise à jour Reste ici, mais on s'appuie sur le Service pour la recherche
+        return userService.findUserById(id)
                 .map(existingUser -> {
-                    // 2. L utilisateur existe : on applique les modifications
                     existingUser.setName(userDetails.getName());
                     existingUser.setEmail(userDetails.getEmail());
 
-                    // 3. Sauvegarde et retour de l'utilisateur mis à jour
-                    return userRepository.save(existingUser);
+                    // Utilise saveUser() du Service pour la persistance
+                    return userService.saveUser(existingUser);
                 })
-                    // 4. L utilisateur n existe pas : on lance une exception 404
                     .orElseThrow(() -> new ResponseStatusException(
                             HttpStatus.NOT_FOUND,
                             "Utilisateur non trouvé avec l'ID : " + id
                     ));
     }
 
-    // NOUVELLE METHODE DELETE
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT) // Retourne le code 204
     public void deleteUser(@PathVariable Long id) {
-        // Option 1 (Le plus simple) : Tenter la suppression
-        // deleteById() peut ne rien faire si l'ID n'existe pas, mais c'est idempotent.
-        userRepository.deleteById(id);
-
-        // Option 2 (Plus rigoureux, comme pour le PUT, si tu veux renvoyer une 404) :
-        /*
-        if (!userRepository.existsById(id)) {
-            throw new ResponseStatusException(
-                HttpStatus.NOT_FOUND,
-                "Utilisateur à supprimer non trouvé avec l'ID : " + id
-            );
-        }
-        userRepository.deleteById(id);
-        */
-
-        // Note : On ne retourne rien (void), car le statut 204 signifie qu'il n'y a pas de contenu à afficher.
-
+        userService.deleteUser(id);
     }
 
 }
