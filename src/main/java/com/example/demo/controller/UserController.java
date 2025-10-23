@@ -1,6 +1,8 @@
-package com.example.demo;
+package com.example.demo.controller;
 
 
+import com.example.demo.model.User;
+import com.example.demo.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -9,7 +11,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 
 @RestController
-@RequestMapping("/users") // Ajout du mapping de base pour simplifier
+@RequestMapping("/users")
 public class UserController {
 
     // Injection du Service à la place du Repository
@@ -21,12 +23,12 @@ public class UserController {
     }
 
     @GetMapping
-    public List<User> getAllUsers() {
-        return userService.getAllUsers(); // Délégation au service
+    public List<User> findAllUsers() {
+        return userService.findAllUsers(); // Délégation au service
     }
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED) // Retourne 201 en cas de succès
+    @ResponseStatus(HttpStatus.CREATED)
     public User createdUser(@RequestBody User user) {
         return userService.saveUser(user); // Délégation au service
     }
@@ -49,9 +51,9 @@ public class UserController {
     }
 
     @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT) // Retourne le code 204
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteUser(@PathVariable Long id) {
-        userService.deleteUser(id);
+        userService.deleteUser(id); // Délégation au Service
     }
 
 }
